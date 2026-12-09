@@ -10,9 +10,29 @@ import { createAnthropic } from '@ai-sdk/anthropic';
  */
 const MODEL_ID = 'claude-sonnet-5-5';
 
+/**
+ * This model answers 400 to a request that carries temperature, top_p or top_k, and ai@4 writes
+ * temperature 0 into every call it makes, so the fields are removed here, after the SDK builds the
+ * body. See https://platform.claude.com/docs/en/build-with-claude/thinking for the sampling rule.
+ */
+const withoutSamplingParameters: typeof fetch = (input, init) => {
+  if (typeof init?.body === 'string') {
+    const body = JSON.parse(init.body);
+
+    delete body.temperature;
+    delete body.top_p;
+    delete body.top_k;
+
+    init = { ...init, body: JSON.stringify(body) };
+  }
+
+  return fetch(input, init);
+};
+
 export function getAnthropicModel(apiKey: string) {
   const anthropic = createAnthropic({
     apiKey,
+    fetch: withoutSamplingParameters,
   });
 
   return anthropic(MODEL_ID);

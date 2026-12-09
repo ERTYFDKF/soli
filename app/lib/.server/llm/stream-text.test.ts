@@ -89,4 +89,16 @@ describe('streamText', () => {
     expect(requests[0].body.model).toBe('claude-sonnet-5-5');
     expect(Object.keys(requests[0].headers).map((header) => header.toLowerCase())).not.toContain('anthropic-beta');
   });
+
+  it('sends no sampling parameter, because the model answers 400 to temperature, top_p or top_k', async () => {
+    const requests = stubAnthropicApi();
+
+    const result = streamText([{ role: 'user', content: 'hi' }], env);
+    await result.toTextStreamResponse().text();
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0].body).not.toHaveProperty('temperature');
+    expect(requests[0].body).not.toHaveProperty('top_p');
+    expect(requests[0].body).not.toHaveProperty('top_k');
+  });
 });
